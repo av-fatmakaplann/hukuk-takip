@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dava & İş Takip — Hukuk Bürosu</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg-deep:#0B0E13;--bg-base:#10141C;--bg-card:#161B26;--bg-elevated:#1C2231;--bg-hover:#232A3C;--border:#262D40;--border-light:#313A50;--text-primary:#E8ECF4;--text-secondary:#8B95A8;--text-muted:#5A6478;--gold:#C9A96E;--gold-dim:rgba(201,169,110,0.15);--gold-bright:#E2C792;--gold-dark:#8B6914;--blue:#4A90D9;--r-sm:6px;--r-md:10px;--r-lg:14px;--shadow:0 4px 16px rgba(0,0,0,0.45);--font-d:'Cormorant Garamond',Georgia,serif;--font-b:'Outfit',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}body{background:var(--bg-deep);color:var(--text-primary);font-family:var(--font-b);min-height:100vh}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+input,textarea,select{font-family:var(--font-b);background:var(--bg-deep);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text-primary);padding:9px 12px;font-size:13px;outline:none;transition:border-color .2s;width:100%}
+input:focus,textarea:focus,select:focus{border-color:var(--gold)}textarea{resize:vertical;line-height:1.5}select{cursor:pointer}button{font-family:var(--font-b)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideRight{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+@keyframes scaleIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes checkPop{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap;background:var(--bg-elevated);color:var(--text-secondary)}
+.btn{display:inline-flex;align-items:center;gap:6px;cursor:pointer;border:none;font-family:var(--font-b);font-weight:500;border-radius:var(--r-sm);transition:all .15s;padding:8px 16px;font-size:13px}
+.btn-sm{padding:5px 10px;font-size:11px}.btn-default{background:var(--bg-elevated);color:var(--text-secondary);border:1px solid var(--border)}
+.btn-primary{background:linear-gradient(135deg,var(--gold),var(--gold-dark));color:#1A1206;font-weight:600}
+.btn-danger{background:rgba(225,29,72,.1);color:#FB7185;border:1px solid rgba(225,29,72,.2)}
+.btn-success{background:rgba(16,185,129,.1);color:#6EE7B7;border:1px solid rgba(16,185,129,.2)}
+.btn-ghost{background:transparent;color:var(--text-muted)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn:hover{filter:brightness(1.1)}
+.header{background:var(--bg-base);border-bottom:1px solid var(--border);padding:12px 20px;position:sticky;top:0;z-index:100}
+.header-inner{max-width:1500px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.logo-box{width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,var(--gold),var(--gold-dark));display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 2px 8px rgba(201,169,110,.3)}
+.bell-btn{position:relative;background:transparent;border:1px solid var(--border);border-radius:var(--r-sm);padding:7px 11px;cursor:pointer;color:var(--text-secondary);font-size:15px;transition:all .2s}
+.bell-badge{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;border-radius:8px;background:#E11D48;color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 3px;animation:pulse 2s infinite}
+.toolbar{max-width:1500px;margin:0 auto;padding:12px 20px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.view-tabs{display:flex;background:var(--bg-card);border-radius:var(--r-sm);border:1px solid var(--border);overflow:hidden}
+.view-tab{padding:6px 13px;font-size:11px;font-weight:500;border:none;cursor:pointer;background:transparent;color:var(--text-muted);transition:all .15s;font-family:var(--font-b)}
+.view-tab.active{background:var(--gold);color:#1A1206}
+.search-wrap{flex:1 1 180px;position:relative}.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--text-muted);pointer-events:none}
+.search-wrap input{padding-left:32px;font-size:12px}.toolbar select{width:auto;font-size:12px}
+.main-wrap{max-width:1500px;margin:0 auto;padding:0 20px 60px;display:flex;gap:16px}
+.sidebar{width:320px;flex-shrink:0}.main-area{flex:1;min-width:0}.sidebar-right{width:300px;flex-shrink:0}
+.kanban{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;min-height:400px}
+.kanban-col{flex:1 0 220px;min-width:220px;max-width:300px;background:var(--bg-card);border-radius:var(--r-lg);border:1px solid var(--border);display:flex;flex-direction:column;transition:border-color .2s,background .2s}
+.kanban-col.drag-over{border-color:var(--gold);background:rgba(201,169,110,0.04)}
+.kanban-col-header{padding:12px 14px 8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.kanban-col-count{margin-left:auto;width:20px;height:20px;border-radius:50%;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.kanban-col-body{flex:1;padding:8px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;min-height:60px}
+.kanban-card{padding:10px 12px;background:var(--bg-elevated);border-radius:var(--r-md);border:1px solid var(--border);cursor:grab;transition:all .15s;user-select:none}
+.kanban-card:hover{background:var(--bg-hover);border-color:var(--border-light)}
+.kanban-card:active{cursor:grabbing}
+.list-header{display:grid;grid-template-columns:5px 1fr 90px 110px 90px 90px 80px;gap:10px;padding:8px 14px;font-size:10px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border)}
+.list-row{display:grid;grid-template-columns:5px 1fr 90px 110px 90px 90px 80px;gap:10px;padding:10px 14px;background:var(--bg-card);border-radius:var(--r-sm);border:1px solid var(--border);cursor:pointer;align-items:center;transition:all .15s;margin-bottom:3px}
+.list-row:hover{background:var(--bg-elevated)}
+.daily-panel{background:var(--bg-card);border-radius:var(--r-lg);border:1px solid var(--border);overflow:hidden}
+.daily-item{display:flex;align-items:center;gap:10px;padding:9px 10px;background:var(--bg-elevated);border-radius:var(--r-sm);transition:all .2s;border-left:3px solid transparent;cursor:grab;user-select:none}
+.daily-item:active{cursor:grabbing}
+.daily-item.dragging{opacity:.4}
+.daily-item.drag-target{border-top:2px solid var(--gold)}
+.daily-item.done{background:rgba(16,185,129,.05);border-left-color:#10B981;opacity:.7}
+.daily-check{width:20px;height:20px;border-radius:5px;flex-shrink:0;cursor:pointer;border:2px solid var(--border-light);background:transparent;display:flex;align-items:center;justify-content:center;transition:all .2s;font-size:12px;font-weight:700;color:#fff}
+.daily-check.checked{border:none;background:#10B981;animation:checkPop .3s ease}
+.daily-item.done .daily-item-text{text-decoration:line-through;color:var(--text-muted)}
+.daily-remove{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:11px;opacity:.3;transition:opacity .15s;padding:2px}
+.daily-remove:hover{opacity:1}
+.icra-panel{background:var(--bg-card);border-radius:var(--r-lg);border:1px solid var(--border);overflow:hidden}
+.icra-item{display:flex;align-items:center;gap:10px;padding:9px 10px;background:var(--bg-elevated);border-radius:var(--r-sm);transition:all .2s;cursor:pointer;border-left:3px solid transparent;margin-bottom:4px}
+.icra-item.checked{opacity:.5;border-left-color:#10B981}
+.icra-item:hover{background:var(--bg-hover)}
+.icra-remove{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:11px;opacity:.3;transition:opacity .15s;padding:2px}
+.icra-remove:hover{opacity:1}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);display:flex;align-items:flex-start;justify-content:center;z-index:9999;padding:40px 16px;overflow-y:auto}
+.modal{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);padding:28px;width:100%;max-width:660px;box-shadow:var(--shadow);animation:scaleIn .25s ease}
+.modal-title{font-family:var(--font-d);font-size:26px;font-weight:600;color:var(--gold-bright);margin-bottom:24px}
+.reminders-panel{position:fixed;top:0;right:0;width:380px;max-width:100vw;height:100vh;background:var(--bg-card);border-left:1px solid var(--border);z-index:9998;box-shadow:var(--shadow);animation:slideRight .25s ease;overflow-y:auto;padding:24px}
+.reminder-item{padding:8px 12px;background:var(--bg-deep);border-radius:var(--r-sm);margin-bottom:4px;cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .15s}
+.reminder-item:hover{background:var(--bg-elevated)}
+.status-btn{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text-muted);transition:all .15s;font-family:var(--font-b)}
+.note-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);margin-top:5px;flex-shrink:0}
+.note-line{width:1px;flex:1;background:var(--border);margin-top:4px}
+.note-card{flex:1;padding:8px 12px;background:var(--bg-deep);border-radius:var(--r-sm);border-left:2px solid var(--gold-dim)}
+.subtask-row{display:flex;align-items:center;gap:10px;padding:8px 12px;margin-bottom:3px;background:var(--bg-deep);border-radius:var(--r-sm);cursor:pointer;transition:all .15s}
+.subtask-check{width:18px;height:18px;border-radius:4px;border:2px solid var(--border-light);background:transparent;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;flex-shrink:0;transition:all .15s}
+.subtask-check.done{border:none;background:#10B981}
+.hidden{display:none!important}
+/* Login ekranı */
+.login-screen{position:fixed;inset:0;background:var(--bg-deep);display:flex;align-items:center;justify-content:center;z-index:99999;flex-direction:column;gap:24px;padding:20px}
+.login-box{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);padding:48px 40px;max-width:420px;width:100%;text-align:center;box-shadow:var(--shadow);animation:scaleIn .3s ease}
+.google-btn{display:inline-flex;align-items:center;gap:12px;padding:14px 28px;background:#fff;color:#1A1A1A;border:none;border-radius:var(--r-md);font-size:15px;font-weight:600;cursor:pointer;font-family:var(--font-b);transition:all .2s;box-shadow:0 2px 8px rgba(0,0,0,.3);width:100%;justify-content:center}
+.google-btn:hover{background:#f5f5f5;transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,0,0,.4)}
+/* Sync göstergesi */
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#10B981;display:inline-block;margin-left:6px;vertical-align:middle}
+.sync-dot.syncing{background:var(--gold);animation:pulse 1s infinite}
+.sync-dot.error{background:#E11D48}
+/* Loading spinner */
+.spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto}
+@media(max-width:1200px){.sidebar,.sidebar-right{display:none}.list-header,.list-row{grid-template-columns:5px 1fr 80px 90px 80px}.list-header span:nth-child(6),.list-header span:nth-child(7),.list-row>*:nth-child(6),.list-row>*:nth-child(7){display:none}}
+@media(max-width:768px){.kanban{flex-direction:column}.kanban-col{max-width:100%;min-width:100%}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN EKRANI -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-box">
+    <div style="font-size:48px;margin-bottom:16px">⚖</div>
+    <div style="font-family:var(--font-d);font-size:32px;font-weight:600;color:var(--gold-bright);margin-bottom:8px">Dava & İş Takip</div>
+    <div style="font-size:13px;color:var(--text-muted);margin-bottom:32px">Hukuk Bürosu İş Yönetim Sistemi</div>
+    <button class="google-btn" onclick="signInWithGoogle()">
+      <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Google ile Giriş Yap
+    </button>
+    <div id="loginError" style="margin-top:16px;font-size:12px;color:#FB7185;display:none"></div>
+    <div id="loginLoading" style="margin-top:24px;display:none"><div class="spinner"></div><p style="font-size:12px;color:var(--text-muted);margin-top:12px">Giriş yapılıyor...</p></div>
+  </div>
+</div>
+
+<!-- ANA UYGULAMA -->
+<div id="appScreen" style="display:none">
+<header class="header"><div class="header-inner">
+<div style="display:flex;align-items:center;gap:12px">
+  <div class="logo-box">⚖</div>
+  <div>
+    <div style="font-family:var(--font-d);font-size:21px;font-weight:600;color:var(--gold-bright);line-height:1.2">Dava & İş Takip</div>
+    <div style="font-size:10px;color:var(--text-muted)">Hukuk Bürosu İş Yönetim Sistemi</div>
+  </div>
+</div>
+<div id="statsRow" style="display:flex;gap:16px;flex-wrap:wrap"></div>
+<div style="display:flex;gap:8px;align-items:center">
+  <div style="display:flex;align-items:center;gap:6px;padding:5px 10px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--r-sm)">
+    <span id="userAvatar" style="font-size:13px"></span>
+    <span id="userName" style="font-size:11px;color:var(--text-secondary);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+    <span class="sync-dot" id="syncDot" title="Senkronize"></span>
+  </div>
+  <button class="btn btn-sm btn-default" onclick="exportBackup()" title="Yedekle" style="font-size:12px">💾 Yedekle</button>
+  <button class="btn btn-sm btn-default" onclick="document.getElementById('importFile').click()" title="Geri Yükle" style="font-size:12px">📂 Geri Yükle</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
+  <button class="bell-btn" id="bellBtn" onclick="toggleReminders()">🔔<span class="bell-badge hidden" id="bellBadge">0</span></button>
+  <button class="btn btn-primary" onclick="openTaskForm(null)"><span style="font-size:15px;line-height:1">+</span> Yeni İş</button>
+  <button class="btn btn-sm btn-ghost" onclick="signOut()" title="Çıkış" style="font-size:12px;color:var(--text-muted)">⎋ Çıkış</button>
+</div></div></header>
+
+<div class="toolbar">
+<div class="view-tabs">
+<button class="view-tab active" data-view="kanban" onclick="switchView('kanban')">📋 Kanban</button>
+<button class="view-tab" data-view="list" onclick="switchView('list')">📃 Liste</button>
+<button class="view-tab" data-view="archive" onclick="switchView('archive')">✅ Arşiv</button>
+</div>
+<div class="search-wrap"><span class="search-icon">🔍</span><input type="text" id="searchInput" placeholder="Ara: iş, dosya no, not..." oninput="renderMain()"></div>
+<select id="filterPriority" onchange="renderMain()"><option value="all">Tüm Öncelikler</option><option value="critical">🔴 Kritik</option><option value="high">🟠 Yüksek</option><option value="medium">🔵 Normal</option><option value="low">⚪ Düşük</option></select>
+<select id="filterCategory" onchange="renderMain()"></select>
+<select id="filterAssign" class="hidden" onchange="renderMain()"><option value="all">Tüm Verenler</option></select>
+<select id="sortBy" class="hidden" onchange="renderMain()"><option value="priority">Önceliğe Göre</option><option value="deadline">Süreye Göre</option><option value="assignedBy">Verene Göre</option><option value="created">Tarihe Göre</option></select>
+<button class="btn btn-sm btn-default" id="panelToggle" onclick="togglePanels()">📋 Paneller ▾</button>
+</div>
+
+<div class="main-wrap"><div class="sidebar" id="leftSidebar"></div><div class="main-area" id="mainArea"><div style="text-align:center;padding:80px 20px"><div class="spinner"></div><p style="color:var(--text-muted);margin-top:16px;font-size:13px">Veriler yükleniyor...</p></div></div><div class="sidebar-right" id="rightSidebar"></div></div>
+<div id="modalContainer"></div><div id="reminderContainer"></div>
+</div><!-- end appScreen -->
+
+<script>
+// ===================== SUPABASE CONFIG =====================
+const SUPABASE_URL = 'https://rimwqchkyumlslzcxjfi.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJpbXdxY2hreXVtbHNsemN4amZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMyNDgyNDgsImV4cCI6MjA4ODgyNDI0OH0.TS3fhZF7wOF4gGKvcKujpuXSENBPWma7fWR9Svm7OiM';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ===================== UYGULAMA VERİSİ =====================
+const P={critical:{label:"Kritik",icon:"🔴",w:0,color:"#E11D48",bg:"rgba(225,29,72,.08)",accent:"#FB7185"},high:{label:"Yüksek",icon:"🟠",w:1,color:"#EA580C",bg:"rgba(234,88,12,.08)",accent:"#FB923C"},medium:{label:"Normal",icon:"🔵",w:2,color:"#2563EB",bg:"rgba(37,99,235,.06)",accent:"#60A5FA"},low:{label:"Düşük",icon:"⚪",w:3,color:"#6B7280",bg:"rgba(107,114,128,.06)",accent:"#9CA3AF"}};
+const SC=[{key:"urgent",label:"ACİL",icon:"🔴",color:"#E11D48"},{key:"medium",label:"ORTA",icon:"🟠",color:"#F59E0B"},{key:"low",label:"BOŞ VAKTİNDE YAP",icon:"🔵",color:"#3B82F6"},{key:"done",label:"Tamamlandı",icon:"✅",color:"#6B7280"}];
+const CATS=["Dava Takibi","Dilekçe Hazırlama","İcra Takibi","Sözleşme İnceleme","Müvekkil Görüşmesi","Duruşma Hazırlığı","Araştırma","Yazışma","Temyiz/İstinaf","Diğer"];
+
+const DEFAULT_DAILY=[
+{id:"d01",text:"📖 Sabah defterin resmini çekip gruba at",order:0,freq:"daily"},
+{id:"d02",text:"⚖ Bugün duruşma var mı kontrol et",order:1,freq:"daily"},
+{id:"d03",text:"👨‍⚖️ Duruşma varsa: hakim izinli mi öğren",order:2,freq:"daily"},
+{id:"d04",text:"📋 Duruşma varsa: dosyaya sabah giren evrak var mı kontrol et",order:3,freq:"daily"},
+{id:"d05",text:"⏰ Süreli işleri kontrol et, yapılanların üzerini çiz",order:4,freq:"daily"},
+{id:"d06",text:"📬 Tebligatları kontrol et (SABAH) — çıktı al, Begüm Hanım'ın masasına bırak, gruba at",order:5,freq:"daily"},
+{id:"d07",text:"📬 Tebligatları kontrol et (ÖĞLEDEN SONRA) — çıktı al, Begüm Hanım'ın masasına bırak, gruba at",order:6,freq:"daily"},
+{id:"d08",text:"🔄 Önceki günlerden talep edilen işlerin akıbetini takip et",order:7,freq:"daily"},
+{id:"d09",text:"📝 Yazılan dilekçeleri sunmadan önce ilgili gruba at",order:8,freq:"daily"},
+{id:"d10",text:"✅ Sunulan dilekçeleri gruba at + Begüm Hanım'a mail gönder",order:9,freq:"daily"},
+{id:"d11",text:"📄 Önceki günün duruşma zaptı sisteme yüklendiyse: çıktı al, deftere duruşma gününü işle",order:10,freq:"daily"},
+{id:"d12",text:"⏱ Duruşma zaptlarındaki süreli işleri deftere yaz",order:11,freq:"daily"},
+{id:"d13",text:"🔍 Çekilen tebligatların akıbetini kontrol et, tebliğ şerhlerini al",order:12,freq:"daily"},
+{id:"d14",text:"📄 Duruşma zaptları çıktı alınıp Begüm Hanım'ın masasına bırakıldı, defterde + konuldu",order:13,freq:"daily"},
+{id:"d15",text:"📧 Mailleri kontrol et",order:14,freq:"daily"},
+{id:"d16",text:"📅 [HAFTALIK] Süreli işleri defterden ileriye yönelik kontrol et",order:15,freq:"weekly"},
+{id:"d17",text:"📅 [HAFTALIK - CUMA] Gelecek haftanın duruşma listesini çıkar ve gruba at",order:16,freq:"weekly"},
+{id:"d18",text:"📅 [HAFTALIK - SON GÜN] Gelecek haftanın e-duruşma talepleri kabul edilmiş mi kontrol et",order:17,freq:"weekly"},
+{id:"d19",text:"📅 [AYLIK] Dosyalara e-duruşma talebi gönder",order:18,freq:"monthly"},
+{id:"d20",text:"📅 [AYLIK - AY SONU] Haftalık ve aylık duruşma listesi çıkar, gruba ilet",order:19,freq:"monthly"}
+];
+
+let S={tasks:[],dailyItems:[...DEFAULT_DAILY],dailyCompletions:{},icraFiles:[],view:"kanban",showPanels:true,showReminders:false};
+let _fSub=[];let _dailyDragId=null;let _dragId=null;
+let currentUser=null;
+let _saveTimeout=null;
+
+// ===================== AUTH =====================
+async function signInWithGoogle(){
+  document.getElementById('loginLoading').style.display='block';
+  document.getElementById('loginError').style.display='none';
+  const {error}=await sb.auth.signInWithOAuth({
+    provider:'google',
+    options:{redirectTo:window.location.href}
+  });
+  if(error){
+    document.getElementById('loginLoading').style.display='none';
+    document.getElementById('loginError').style.display='block';
+    document.getElementById('loginError').textContent='Giriş hatası: '+error.message;
+  }
+}
+
+async function signOut(){
+  if(!confirm('Çıkış yapmak istediğinize emin misiniz?'))return;
+  await sb.auth.signOut();
+  location.reload();
+}
+
+function setSyncState(state){
+  const dot=document.getElementById('syncDot');
+  if(!dot)return;
+  dot.className='sync-dot'+(state==='syncing'?' syncing':state==='error'?' error':'');
+  dot.title=state==='syncing'?'Kaydediliyor...':state==='error'?'Kayıt hatası':'Senkronize';
+}
+
+// ===================== VERİ KAYDETME/YÜKLEME =====================
+async function loadFromDB(){
+  if(!currentUser)return;
+  const uid=currentUser.id;
+  setSyncState('syncing');
+  try{
+    const {data,error}=await sb.from('user_data').select('data').eq('user_id',uid).single();
+    if(error&&error.code!=='PGRST116'){throw error;}
+    if(data&&data.data){
+      const d=data.data;
+      if(d.tasks){
+        S.tasks=d.tasks;
+        S.tasks.forEach(t=>{
+          if(t.status==="new"||t.status==="in_progress")t.status="urgent";
+          else if(t.status==="waiting"||t.status==="review")t.status="medium";
+          else if(t.status!=="done"&&t.status!=="urgent"&&t.status!=="medium"&&t.status!=="low")t.status="urgent";
+        });
+      }
+      if(d.dailyItems?.length)S.dailyItems=d.dailyItems;
+      if(d.dailyCompletions)S.dailyCompletions=d.dailyCompletions;
+      if(d.icraFiles)S.icraFiles=d.icraFiles;
+    }
+    setSyncState('ok');
+  }catch(e){
+    console.error('Yükleme hatası:',e);
+    setSyncState('error');
+    showToast('⚠ Veriler yüklenemedi: '+e.message,'error');
+  }
+}
+
+async function saveToDB(){
+  if(!currentUser)return;
+  setSyncState('syncing');
+  try{
+    const payload={
+      user_id:currentUser.id,
+      data:{tasks:S.tasks,dailyItems:S.dailyItems,dailyCompletions:S.dailyCompletions,icraFiles:S.icraFiles},
+      updated_at:new Date().toISOString()
+    };
+    const {error}=await sb.from('user_data').upsert(payload,{onConflict:'user_id'});
+    if(error)throw error;
+    setSyncState('ok');
+  }catch(e){
+    console.error('Kayıt hatası:',e);
+    setSyncState('error');
+    showToast('⚠ Kayıt hatası: '+e.message,'error');
+  }
+}
+
+// Debounced save - çok sık kayıt yapmamak için
+function save(){
+  // Önce local'e yaz (hız için)
+  try{localStorage.setItem('legal-v5-cache',JSON.stringify({tasks:S.tasks,dailyItems:S.dailyItems,dailyCompletions:S.dailyCompletions,icraFiles:S.icraFiles}))}catch(x){}
+  // Sonra cloud'a yaz (debounced)
+  clearTimeout(_saveTimeout);
+  setSyncState('syncing');
+  _saveTimeout=setTimeout(()=>saveToDB(),800);
+}
+
+// ===================== YARDIMCI FONKSİYONLAR =====================
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function tk(){return new Date().toISOString().slice(0,10)}
+function dt(d){if(!d)return null;const n=new Date;n.setHours(0,0,0,0);const t=new Date(d);t.setHours(0,0,0,0);return Math.ceil((t-n)/864e5)}
+function fd(d){return d?new Date(d).toLocaleDateString("tr-TR",{day:"numeric",month:"short",year:"numeric"}):""}
+function fdt(d){return d?new Date(d).toLocaleDateString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""}
+function e(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML}
+function pl(t,bg,co,bd){let s=`background:${bg||'var(--bg-elevated)'};color:${co||'var(--text-secondary)'}`;if(bd)s+=`;border:1px solid ${bd}`;return`<span class="pill" style="${s}">${t}</span>`}
+function dp(dl){const d=dt(dl);if(d===null)return"";if(d<0)return pl(`⚠ ${Math.abs(d)}g geçti`,"#7F1D1D","#FCA5A5","#991B1B");if(d===0)return pl("🔥 Bugün","#78350F","#FDE68A","#92400E");if(d<=3)return pl(`⏰ ${d}g`,"rgba(245,158,11,.12)","#FBBF24","rgba(245,158,11,.3)");if(d<=7)return pl(`${d}g`,"rgba(59,130,246,.08)","#93C5FD","rgba(59,130,246,.2)");return pl(`${d}g`)}
+function showToast(msg,type){const t=document.createElement("div");t.style.cssText=`position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:12px 24px;border-radius:10px;font-size:13px;font-weight:500;font-family:var(--font-b);z-index:99999;animation:fadeIn .3s ease;box-shadow:var(--shadow);${type==="error"?"background:#7F1D1D;color:#FCA5A5;border:1px solid #991B1B":"background:var(--bg-card);color:#6EE7B7;border:1px solid rgba(16,185,129,.3)"}`;t.textContent=msg;document.body.appendChild(t);setTimeout(()=>{t.style.transition="opacity .3s";t.style.opacity="0";setTimeout(()=>t.remove(),300)},3000)}
+
+function gft(){const fp=document.getElementById('filterPriority').value,fc=document.getElementById('filterCategory').value,fa=document.getElementById('filterAssign').value,sq=(document.getElementById('searchInput').value||"").toLowerCase();
+let l=S.tasks.filter(t=>S.view==="archive"?t.status==="done":t.status!=="done");if(fp!=="all")l=l.filter(t=>t.priority===fp);if(fc!=="all")l=l.filter(t=>t.category===fc);if(fa!=="all")l=l.filter(t=>t.assignedBy===fa);
+if(sq)l=l.filter(t=>(t.title||"").toLowerCase().includes(sq)||(t.description||"").toLowerCase().includes(sq)||(t.caseNumber||"").toLowerCase().includes(sq)||(t.assignedBy||"").toLowerCase().includes(sq)||(t.notes||[]).some(n=>(n.text||"").toLowerCase().includes(sq)));return l}
+
+function srt(tasks){const sb=document.getElementById('sortBy')?.value||'priority';
+if(sb==='deadline')return[...tasks].sort((a,b)=>{if(!a.deadline&&!b.deadline)return 0;if(!a.deadline)return 1;if(!b.deadline)return-1;return new Date(a.deadline)-new Date(b.deadline)});
+if(sb==='assignedBy')return[...tasks].sort((a,b)=>(a.assignedBy||"").localeCompare(b.assignedBy||""));
+if(sb==='created')return[...tasks].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+return[...tasks].sort((a,b)=>(P[a.priority].w-P[b.priority].w)||(a.deadline&&b.deadline?new Date(a.deadline)-new Date(b.deadline):a.deadline?-1:b.deadline?1:0))}
+
+function renderStats(){const a=S.tasks.filter(t=>t.status!=="done"),od=a.filter(t=>t.deadline&&dt(t.deadline)<0).length,td=a.filter(t=>t.deadline&&dt(t.deadline)===0).length,hs=a.filter(t=>t.hearingDate&&dt(t.hearingDate.slice(0,10))>=0&&dt(t.hearingDate.slice(0,10))<=7).length;
+const badge=od+td;document.getElementById('bellBadge').textContent=badge;document.getElementById('bellBadge').classList.toggle('hidden',badge===0);
+document.getElementById('statsRow').innerHTML=`<div style="display:flex;gap:10px;flex-wrap:wrap">${[['Aktif İş',a.length,'var(--text-secondary)'],['Geciken',od,'#FB7185'],['Bugün',td,'#FBBF24'],['Duruşma(7g)',hs,'#A78BFA']].map(([l,v,c])=>`<div style="text-align:center"><div style="font-size:18px;font-weight:700;color:${c}">${v}</div><div style="font-size:9px;color:var(--text-muted);text-transform:uppercase">${l}</div></div>`).join("")}</div>`}
+
+function renderDaily(){const el=document.getElementById('leftSidebar');if(!S.showPanels||S.view==="archive"){el.innerHTML="";return}
+const today=tk(),done=S.dailyCompletions[today]||[];
+const items=S.dailyItems.filter(i=>i.freq==="daily"),weeklyItems=S.dailyItems.filter(i=>i.freq==="weekly"),monthlyItems=S.dailyItems.filter(i=>i.freq==="monthly");
+const allItems=[...items,...weeklyItems,...monthlyItems];const ad=allItems.every(i=>done.includes(i.id));
+function renderGroup(title,color,grpItems){if(!grpItems.length)return"";
+return`<div style="margin-bottom:8px"><div style="font-size:10px;font-weight:600;color:${color};text-transform:uppercase;letter-spacing:.05em;padding:4px 10px 2px">${title}</div>
+${grpItems.map(i=>`<div class="daily-item ${done.includes(i.id)?'done':''}" draggable="true" ondragstart="_dailyDragId='${i.id}';this.classList.add('dragging')" ondragend="this.classList.remove('dragging')" ondragover="event.preventDefault();this.classList.add('drag-target')" ondragleave="this.classList.remove('drag-target')" ondrop="event.preventDefault();this.classList.remove('drag-target');dropDaily('${i.id}')">
+<div class="daily-check ${done.includes(i.id)?'checked':''}" onclick="toggleDaily('${i.id}')">${done.includes(i.id)?'✓':''}</div>
+<span class="daily-item-text" style="flex:1;font-size:12px;color:var(--text-primary)">${e(i.text)}</span>
+<button class="daily-remove" onclick="event.stopPropagation();removeDaily('${i.id}')">✕</button></div>`).join("")}</div>`}
+el.innerHTML=`<div class="daily-panel"><div style="padding:16px 18px 12px;border-bottom:1px solid var(--border)">
+<div style="font-family:var(--font-d);font-size:18px;font-weight:600;color:var(--gold-bright);margin-bottom:4px">📋 Günlük Rutinler</div>
+<div style="font-size:10px;color:var(--text-muted)">${done.filter(id=>allItems.find(i=>i.id===id)).length}/${allItems.length} tamamlandı — ${fd(today)}</div></div>
+<div style="padding:10px 14px;display:flex;flex-direction:column;gap:4px;max-height:calc(100vh - 280px);overflow-y:auto">
+${renderGroup("📌 Günlük Görevler","var(--gold)",items)}
+${renderGroup("📅 Haftalık Görevler","#60A5FA",weeklyItems)}
+${renderGroup("🗓 Aylık Görevler","#A78BFA",monthlyItems)}
+</div><div style="padding:10px 14px 14px;border-top:1px solid var(--border)"><div style="display:flex;gap:6px">
+<input id="newDailyInput" placeholder="Yeni günlük görev ekle..." style="flex:1;font-size:12px;padding:7px 10px" onkeydown="if(event.key==='Enter')addDaily()">
+<button class="btn btn-sm btn-primary" onclick="addDaily()">+</button></div></div>
+${ad&&allItems.length>0?'<div style="padding:12px 18px;background:rgba(16,185,129,.08);border-top:1px solid rgba(16,185,129,.15);text-align:center;font-size:13px;color:#6EE7B7;font-weight:500">✨ Bugünkü tüm rutinler tamamlandı!</div>':''}</div>`}
+
+function toggleDaily(id){const t=tk(),done=S.dailyCompletions[t]||[];S.dailyCompletions[t]=done.includes(id)?done.filter(x=>x!==id):[...done,id];save();renderDaily()}
+function addDaily(){const inp=document.getElementById('newDailyInput');if(!inp||!inp.value.trim())return;S.dailyItems.push({id:uid(),text:inp.value.trim(),order:S.dailyItems.length,freq:"daily"});inp.value="";save();renderDaily()}
+function removeDaily(id){if(!confirm("Bu günlük görevi kaldırmak istediğinize emin misiniz?"))return;S.dailyItems=S.dailyItems.filter(x=>x.id!==id);save();renderDaily()}
+function dropDaily(targetId){if(!_dailyDragId||_dailyDragId===targetId)return;const items=S.dailyItems;const dragIdx=items.findIndex(x=>x.id===_dailyDragId);const targetIdx=items.findIndex(x=>x.id===targetId);if(dragIdx<0||targetIdx<0)return;const [moved]=items.splice(dragIdx,1);items.splice(targetIdx,0,moved);items.forEach((it,i)=>it.order=i);_dailyDragId=null;save();renderDaily()}
+
+function renderIcra(){const el=document.getElementById('rightSidebar');if(!S.showPanels||S.view==="archive"){el.innerHTML="";return}
+const items=S.icraFiles||[];
+el.innerHTML=`<div class="icra-panel"><div style="padding:16px 18px 12px;border-bottom:1px solid var(--border)">
+<div style="font-family:var(--font-d);font-size:18px;font-weight:600;color:var(--gold-bright);margin-bottom:4px">📁 Kontrol Edilecek İcra Dosyaları</div>
+<div style="font-size:10px;color:var(--text-muted)">${items.filter(x=>x.checked).length}/${items.length} kontrol edildi</div></div>
+<div style="padding:10px 14px;display:flex;flex-direction:column;gap:4px;max-height:calc(100vh - 280px);overflow-y:auto">
+${items.length===0?'<p style="font-size:12px;color:var(--text-muted);font-style:italic;padding:12px 4px;text-align:center">Henüz icra dosyası eklenmedi.</p>':''}
+${items.map(i=>`<div class="icra-item ${i.checked?'checked':''}" onclick="toggleIcra('${i.id}')">
+<div style="width:18px;height:18px;border-radius:4px;flex-shrink:0;border:${i.checked?'none':'2px solid var(--border-light)'};background:${i.checked?'#10B981':'transparent'};display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;transition:all .2s">${i.checked?'✓':''}</div>
+<div style="flex:1;min-width:0"><div style="font-size:12px;color:var(--text-primary);font-weight:500;${i.checked?'text-decoration:line-through;opacity:.6':''}">${e(i.name)}</div>
+${i.note?`<div style="font-size:10px;color:var(--text-muted);margin-top:2px">${e(i.note)}</div>`:''}</div>
+<button class="icra-remove" onclick="event.stopPropagation();removeIcra('${i.id}')">✕</button></div>`).join("")}
+</div>
+<div style="padding:10px 14px 14px;border-top:1px solid var(--border)">
+<input id="newIcraName" placeholder="Dosya adı / numarası..." style="font-size:12px;padding:7px 10px;margin-bottom:6px" onkeydown="if(event.key==='Enter')addIcra()">
+<input id="newIcraNote" placeholder="Not (opsiyonel)..." style="font-size:11px;padding:6px 10px;margin-bottom:6px" onkeydown="if(event.key==='Enter')addIcra()">
+<button class="btn btn-sm btn-primary" style="width:100%" onclick="addIcra()">+ Dosya Ekle</button>
+</div></div>`}
+
+function toggleIcra(id){const f=S.icraFiles.find(x=>x.id===id);if(f){f.checked=!f.checked;save();renderIcra()}}
+function addIcra(){const n=document.getElementById('newIcraName'),nt=document.getElementById('newIcraNote');if(!n||!n.value.trim())return;S.icraFiles.push({id:uid(),name:n.value.trim(),note:nt?.value.trim()||"",checked:false,createdAt:new Date().toISOString()});n.value="";if(nt)nt.value="";save();renderIcra()}
+function removeIcra(id){if(!confirm("Bu icra dosyasını kaldırmak istediğinize emin misiniz?"))return;S.icraFiles=S.icraFiles.filter(x=>x.id!==id);save();renderIcra()}
+
+function renderKanban(tasks){const el=document.getElementById('mainArea');el.innerHTML=`<div class="kanban">${SC.filter(c=>c.key!=="done").map(col=>{
+const ct=tasks.filter(t=>t.status===col.key).sort((a,b)=>{if(a.sortOrder!==undefined&&b.sortOrder!==undefined)return a.sortOrder-b.sortOrder;return(P[a.priority].w-P[b.priority].w)||(a.deadline&&b.deadline?new Date(a.deadline)-new Date(b.deadline):a.deadline?-1:b.deadline?1:0)});
+return`<div class="kanban-col" data-status="${col.key}" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropTask(event,'${col.key}');this.classList.remove('drag-over')"><div class="kanban-col-header"><span style="font-size:14px">${col.icon}</span><span style="font-size:12px;font-weight:600;color:${col.color}">${col.label}</span><div class="kanban-col-count" style="background:${col.color}20;color:${col.color}">${ct.length}</div></div>
+<div class="kanban-col-body" ondragover="event.preventDefault()" ondrop="dropTask(event,'${col.key}')">${ct.length===0?'<div style="text-align:center;padding:16px 8px;color:var(--text-muted);font-size:11px;font-style:italic">Buraya sürükle</div>':''}
+${ct.map(t=>{const p=P[t.priority],sp=t.subtasks?.length?`${t.subtasks.filter(s=>s.done).length}/${t.subtasks.length}`:null;
+return`<div class="kanban-card" draggable="true" data-id="${t.id}" style="border-left:3px solid ${p.color};cursor:grab" onclick="openDetail('${t.id}')" ondragstart="dragStart(event,'${t.id}')" ondragend="dragEnd(event)" ondragover="event.preventDefault();event.stopPropagation()" ondrop="event.stopPropagation();dropOnCard(event,'${t.id}','${col.key}')">
+<div style="font-size:12px;font-weight:500;color:var(--text-primary);margin-bottom:5px;line-height:1.4">${e(t.title)}</div>
+<div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:4px">${pl(p.icon+' '+p.label,p.bg,p.accent)}${t.caseNumber?pl('📁 '+e(t.caseNumber)):''}</div>
+<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">${t.deadline?dp(t.deadline):''}${t.hearingDate?pl('⚖ '+fd(t.hearingDate.slice(0,10)),"rgba(139,92,246,.08)","#A78BFA"):''}${sp?pl('☑ '+sp):''}${t.notes?.length>0?pl('📝'+t.notes.length):''}</div>
+${t.assignedBy?`<div style="font-size:10px;color:var(--text-muted);margin-top:5px">📨 ${e(t.assignedBy)}</div>`:''}</div>`}).join("")}</div></div>`}).join("")}</div>`}
+
+function dragStart(ev,id){_dragId=id;ev.dataTransfer.effectAllowed='move';ev.target.style.opacity='0.4';ev.target.style.cursor='grabbing'}
+function dragEnd(ev){ev.target.style.opacity='1';ev.target.style.cursor='grab';document.querySelectorAll('.kanban-col').forEach(c=>c.classList.remove('drag-over'))}
+function dropTask(ev,newStatus){ev.preventDefault();if(!_dragId)return;const t=S.tasks.find(x=>x.id===_dragId);if(t){if(t.status!==newStatus){t.status=newStatus;t.updatedAt=new Date().toISOString();save();renderMain();showToast(`✅ "${t.title.slice(0,25)}..." → ${SC.find(s=>s.key===newStatus)?.label}`)}}_dragId=null}
+function dropOnCard(ev,targetId,colStatus){ev.preventDefault();if(!_dragId||_dragId===targetId)return;const dragTask=S.tasks.find(x=>x.id===_dragId);const targetTask=S.tasks.find(x=>x.id===targetId);if(!dragTask||!targetTask)return;dragTask.status=colStatus;dragTask.updatedAt=new Date().toISOString();const colTasks=S.tasks.filter(x=>x.status===colStatus).sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0));const dragIdx=colTasks.findIndex(x=>x.id===_dragId);if(dragIdx>=0)colTasks.splice(dragIdx,1);const targetIdx=colTasks.findIndex(x=>x.id===targetId);colTasks.splice(targetIdx,0,dragTask);colTasks.forEach((t,i)=>t.sortOrder=i);_dragId=null;save();renderMain()}
+
+function renderList(tasks){const sorted=srt(tasks);document.getElementById('mainArea').innerHTML=`<div>
+<div class="list-header"><span></span><span>İş</span><span>Öncelik</span><span>Durum</span><span>Süre</span><span>Dosya No</span><span>Veren</span></div>
+${sorted.map(t=>{const p=P[t.priority],st=SC.find(s=>s.key===t.status);return`<div class="list-row" onclick="openDetail('${t.id}')">
+<div style="width:4px;height:26px;border-radius:2px;background:${p.color}"></div>
+<div><div style="font-size:12px;font-weight:500;color:var(--text-primary);line-height:1.3">${e(t.title)}</div><div style="font-size:10px;color:var(--text-muted);margin-top:2px">${e(t.category)}${t.notes?.length?' · 📝'+t.notes.length:''}${t.subtasks?.length?' · ☑'+t.subtasks.filter(s=>s.done).length+'/'+t.subtasks.length:''}</div></div>
+${pl(p.icon+' '+p.label,p.bg,p.accent)}${pl(st.icon+' '+st.label,st.color+'15',st.color)}
+<div>${t.deadline?dp(t.deadline):'<span style="font-size:10px;color:var(--text-muted)">—</span>'}</div>
+<span style="font-size:11px;color:${t.caseNumber?'var(--gold)':'var(--text-muted)'}">${t.caseNumber?e(t.caseNumber):'—'}</span>
+<span style="font-size:11px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.assignedBy?e(t.assignedBy):'—'}</span></div>`}).join("")}</div>`}
+
+function renderMain(){renderStats();renderDaily();renderIcra();updateAssignFilter();
+const tasks=gft();document.getElementById('sortBy').classList.toggle('hidden',S.view!=="list");
+if(tasks.length===0){const ic=S.view==="archive"?"📦":"📋",ti=S.view==="archive"?"Tamamlanan iş yok":document.getElementById('searchInput').value?"Sonuç bulunamadı":"Henüz aktif iş yok",su=S.view!=="archive"&&!document.getElementById('searchInput').value?'"+ Yeni İş" ile başlayın.':"";
+document.getElementById('mainArea').innerHTML=`<div style="background:var(--bg-card);border-radius:var(--r-lg);border:1px solid var(--border);padding:60px 20px"><div style="text-align:center;padding:48px 20px;animation:fadeIn .4s"><div style="font-size:36px;margin-bottom:10px;opacity:.6">${ic}</div><p style="color:var(--text-secondary);font-size:14px;font-weight:500">${ti}</p>${su?`<p style="color:var(--text-muted);font-size:12px;margin-top:4px">${su}</p>`:''}</div></div>`}
+else if(S.view==="kanban")renderKanban(tasks);else renderList(tasks)}
+
+function updateAssignFilter(){const as=[...new Set(S.tasks.filter(t=>t.assignedBy).map(t=>t.assignedBy))].sort(),sel=document.getElementById('filterAssign'),cur=sel.value;
+sel.innerHTML='<option value="all">Tüm Verenler</option>'+as.map(a=>`<option value="${e(a)}">${e(a)}</option>`).join("");sel.value=cur;sel.classList.toggle('hidden',as.length===0)}
+
+function switchView(v){S.view=v;document.querySelectorAll('.view-tab').forEach(t=>t.classList.toggle('active',t.dataset.view===v));
+document.getElementById('leftSidebar').classList.toggle('hidden',v==="archive"||!S.showPanels);document.getElementById('rightSidebar').classList.toggle('hidden',v==="archive"||!S.showPanels);renderMain()}
+function togglePanels(){S.showPanels=!S.showPanels;document.getElementById('panelToggle').textContent=`📋 Paneller ${S.showPanels?'▾':'▸'}`;
+document.getElementById('leftSidebar').classList.toggle('hidden',!S.showPanels||S.view==="archive");document.getElementById('rightSidebar').classList.toggle('hidden',!S.showPanels||S.view==="archive");renderMain()}
+
+function openTaskForm(task){const ie=!!task;const mc=document.getElementById('modalContainer');
+mc.innerHTML=`<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal" onclick="event.stopPropagation()">
+<div class="modal-title">${ie?'İşi Düzenle':'Yeni İş Kaydı'}</div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<div style="display:grid;grid-template-columns:1fr 180px;gap:12px">
+<div><label style="font-size:12px;font-weight:500;color:var(--text-secondary);display:block;margin-bottom:4px">İş Başlığı *</label><input id="fT" value="${e(task?.title||'')}" placeholder="Örn: Yılmaz – Tahliye davası"></div>
+<div><label style="font-size:12px;font-weight:500;color:var(--text-secondary);display:block;margin-bottom:4px">Dosya / Esas No</label><input id="fC" value="${e(task?.caseNumber||'')}" placeholder="2024/1234 E."></div></div>
+<div><label style="font-size:12px;font-weight:500;color:var(--text-secondary);display:block;margin-bottom:4px">Açıklama</label><textarea id="fD" rows="3" placeholder="Detaylı bilgi...">${e(task?.description||'')}</textarea></div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+<div><label style="font-size:12px;font-weight:500;color:var(--text-secondary);display:block;margin-bottom:4px">Öncelik</label><select id="fP">${Object.entries(P).map(([k,v])=>`<option value="${k}" ${task?.priority===k?'selected':''}>${v.icon} ${v.label}</option>`).join("")}</select></div>
+<div><label style="font-size:12px;font-weight:500;color:var(--text-secondary);display:block;margin-bottom:4px">Kategori</label><select id="fCat">${CATS.map(c=>`<option ${task?.category===c?'selected':''}>${c}</option>`).join("")}</select></div>
+<div><label style="font-size:12px;font-weight:500;color:var(--text-secondary);display:block;margin-bottom:4px">İşi Veren</label><input id="fA" value="${e(task?.assignedBy||'')}" placeholder="Av. Mehmet Yılmaz"></div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<div><label style="font-size:12px;font-weight:500;color:var(--text-secondary);display:block;margin-bottom:4px">Son Tarih</label><input type="date" id="fDl" value="${task?.deadline||''}"></div>
+<div><label style="font-size:12px;font-weight:500;color:var(--text-secondary);display:block;margin-bottom:4px">Duruşma Tarihi</label><input type="datetime-local" id="fH" value="${task?.hearingDate||''}"></div></div>
+<div id="hnW" ${task?.hearingDate?'':'class="hidden"'}><label style="font-size:12px;font-weight:500;color:var(--text-secondary);display:block;margin-bottom:4px">Duruşma Notu</label><input id="fHN" value="${e(task?.hearingNote||'')}" placeholder="3. Asliye Hukuk"></div>
+<div><label style="font-size:12px;font-weight:500;color:var(--text-secondary);display:block;margin-bottom:4px">Alt Görevler</label><div id="sL" style="display:flex;flex-direction:column;gap:6px"></div>
+<div style="display:flex;gap:8px;margin-top:6px"><input id="nSI" placeholder="Alt görev ekle..." onkeydown="if(event.key==='Enter')addFS()" style="flex:1"><button class="btn btn-sm btn-default" onclick="addFS()">+ Ekle</button></div></div></div>
+<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:28px"><button class="btn btn-default" onclick="closeModal()">İptal</button><button class="btn btn-primary" onclick="saveForm('${ie?task.id:''}')">${ie?'Güncelle':'Kaydet'}</button></div></div></div>`;
+document.getElementById('fH').addEventListener('input',function(){document.getElementById('hnW').classList.toggle('hidden',!this.value)});
+_fSub=task?.subtasks?[...task.subtasks]:[];rFS();setTimeout(()=>document.getElementById('fT').focus(),100)}
+
+function rFS(){const el=document.getElementById('sL');if(!el)return;el.innerHTML=_fSub.map(s=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--bg-deep);border-radius:var(--r-sm)"><span style="flex:1;font-size:13px;color:var(--text-primary)">${e(s.text)}</span><button style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:14px" onclick="rmFS('${s.id}')">✕</button></div>`).join("")}
+function addFS(){const inp=document.getElementById('nSI');if(!inp||!inp.value.trim())return;_fSub.push({id:uid(),text:inp.value.trim(),done:false});inp.value="";rFS()}
+function rmFS(id){_fSub=_fSub.filter(s=>s.id!==id);rFS()}
+function saveForm(eid){const t=document.getElementById('fT').value.trim();if(!t)return;const data={title:t,description:document.getElementById('fD').value.trim(),priority:document.getElementById('fP').value,category:document.getElementById('fCat').value,deadline:document.getElementById('fDl').value||"",assignedBy:document.getElementById('fA').value.trim(),caseNumber:document.getElementById('fC').value.trim(),hearingDate:document.getElementById('fH').value||"",hearingNote:document.getElementById('fHN')?.value.trim()||"",subtasks:_fSub};
+if(eid){const x=S.tasks.find(t=>t.id===eid);if(x)Object.assign(x,data,{updatedAt:new Date().toISOString()})}else S.tasks.push({id:uid(),...data,status:"urgent",notes:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
+save();closeModal();renderMain()}
+function closeModal(){document.getElementById('modalContainer').innerHTML=""}
+
+function openDetail(id){const t=S.tasks.find(x=>x.id===id);if(!t)return;const p=P[t.priority],st=SC.find(s=>s.key===t.status),sp=t.subtasks?.length?Math.round(t.subtasks.filter(s=>s.done).length/t.subtasks.length*100):null;
+document.getElementById('modalContainer').innerHTML=`<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal" onclick="event.stopPropagation()">
+<div style="display:flex;align-items:flex-start;gap:14px;margin-bottom:20px">
+<div style="width:5px;min-height:48px;border-radius:3px;background:${p.color};flex-shrink:0;margin-top:2px"></div>
+<div style="flex:1"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">${pl(p.icon+' '+p.label,p.bg,p.accent)}${pl(st.icon+' '+st.label,st.color+'15',st.color)}${t.caseNumber?pl('📁 '+e(t.caseNumber),'var(--gold-dim)','var(--gold)'):''}</div>
+<h2 style="font-family:var(--font-d);font-size:24px;font-weight:600;color:var(--text-primary);line-height:1.3">${e(t.title)}</h2></div>
+<button style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:18px;padding:4px" onclick="closeModal()">✕</button></div>
+<div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:18px;font-size:12px;color:var(--text-muted)">${t.assignedBy?'<span>📨 '+e(t.assignedBy)+'</span>':''}<span>📂 ${e(t.category)}</span>${t.deadline?`<span style="display:inline-flex;align-items:center;gap:6px">📅 ${fd(t.deadline)} ${dp(t.deadline)}</span>`:''}${t.hearingDate?'<span>⚖ '+fdt(t.hearingDate)+'</span>':''}<span style="margin-left:auto">Eklendi: ${fd(t.createdAt)}</span></div>
+${t.description?`<div style="padding:14px 16px;background:var(--bg-deep);border-radius:var(--r-md);margin-bottom:18px;font-size:13px;color:var(--text-secondary);line-height:1.7;border-left:3px solid var(--gold-dim);white-space:pre-wrap">${e(t.description)}</div>`:''}
+${t.hearingDate?`<div style="padding:12px 16px;background:rgba(139,92,246,.06);border-radius:var(--r-md);margin-bottom:18px;border:1px solid rgba(139,92,246,.15)"><div style="font-size:12px;font-weight:600;color:#A78BFA;margin-bottom:4px">⚖ Duruşma</div><div style="font-size:13px;color:var(--text-primary)">${fdt(t.hearingDate)}</div>${t.hearingNote?`<div style="font-size:12px;color:var(--text-secondary);margin-top:4px">${e(t.hearingNote)}</div>`:''}${dt(t.hearingDate.slice(0,10))!==null?`<div style="margin-top:6px">${dp(t.hearingDate.slice(0,10))}</div>`:''}</div>`:''}
+${t.subtasks?.length>0?`<div style="margin-bottom:18px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span style="font-size:13px;font-weight:600;color:var(--text-secondary)">☑ Alt Görevler</span>${sp!==null?`<div style="flex:1;max-width:160px;height:5px;background:var(--bg-deep);border-radius:3px;overflow:hidden"><div style="width:${sp}%;height:100%;background:${sp===100?'#10B981':'var(--gold)'};border-radius:3px"></div></div>`:''}<span style="font-size:11px;color:var(--text-muted)">${t.subtasks.filter(s=>s.done).length}/${t.subtasks.length}</span></div>
+${t.subtasks.map(s=>`<div class="subtask-row" onclick="toggleSub('${t.id}','${s.id}')" style="opacity:${s.done?.5:1}"><div class="subtask-check ${s.done?'done':''}">${s.done?'✓':''}</div><span style="font-size:13px;color:var(--text-primary);text-decoration:${s.done?'line-through':'none'}">${e(s.text)}</span></div>`).join("")}</div>`:''}
+<div style="display:flex;align-items:center;gap:8px;margin-bottom:18px;flex-wrap:wrap"><span style="font-size:12px;color:var(--text-muted);margin-right:4px">Durum:</span>
+${SC.filter(s=>s.key!=="done").map(s=>`<button class="status-btn" style="${t.status===s.key?`border:2px solid ${s.color};background:${s.color}18;color:${s.color}`:''}" onclick="chgSt('${t.id}','${s.key}')">${s.icon} ${s.label}</button>`).join("")}</div>
+<div style="margin-bottom:18px"><h4 style="font-size:13px;font-weight:600;color:var(--text-secondary);margin-bottom:10px">📝 Notlar & Güncellemeler</h4>
+<div style="max-height:220px;overflow-y:auto;padding-right:4px">${(!t.notes||t.notes.length===0)?'<p style="font-size:12px;color:var(--text-muted);font-style:italic;padding:8px 0">Henüz not yok.</p>':''}
+${(t.notes||[]).map((n,i)=>`<div style="display:flex;gap:12px;margin-bottom:8px"><div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0"><div class="note-dot"></div>${i<t.notes.length-1?'<div class="note-line"></div>':''}</div>
+<div class="note-card"><p style="font-size:13px;color:var(--text-primary);line-height:1.6;white-space:pre-wrap;margin:0">${e(n.text)}</p><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span style="font-size:10px;color:var(--text-muted)">${fdt(n.createdAt)}</span>
+<button style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:10px;font-family:var(--font-b)" onclick="delNote('${t.id}','${n.id}')">sil</button></div></div></div>`).join("")}</div>
+<div style="display:flex;gap:8px;margin-top:10px"><textarea id="noteInput" placeholder="Durum güncellemesi... (Ctrl+Enter)" rows="2" style="flex:1" onkeydown="if(event.key==='Enter'&&(event.metaKey||event.ctrlKey))addNote('${t.id}')"></textarea>
+<button class="btn btn-sm btn-primary" style="align-self:flex-end" onclick="addNote('${t.id}')">Ekle</button></div></div>
+<div style="display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--border);padding-top:16px">
+<button class="btn btn-default" onclick="closeModal();openTaskForm(S.tasks.find(t=>t.id==='${t.id}'))">✏️ Düzenle</button>
+<button class="btn btn-success" onclick="archTask('${t.id}')">✅ Tamamla</button>
+<button class="btn btn-danger" onclick="delTask('${t.id}')">🗑 Sil</button></div></div></div>`}
+
+function chgSt(id,st){const t=S.tasks.find(x=>x.id===id);if(t){t.status=st;t.updatedAt=new Date().toISOString();save();openDetail(id);renderMain()}}
+function toggleSub(tid,sid){const t=S.tasks.find(x=>x.id===tid);if(t){const s=t.subtasks.find(x=>x.id===sid);if(s){s.done=!s.done;t.updatedAt=new Date().toISOString();save();openDetail(tid);renderMain()}}}
+function addNote(tid){const inp=document.getElementById('noteInput');if(!inp||!inp.value.trim())return;const t=S.tasks.find(x=>x.id===tid);if(t){if(!t.notes)t.notes=[];t.notes.push({id:uid(),text:inp.value.trim(),createdAt:new Date().toISOString()});t.updatedAt=new Date().toISOString();save();openDetail(tid);renderMain()}}
+function delNote(tid,nid){const t=S.tasks.find(x=>x.id===tid);if(t){t.notes=t.notes.filter(n=>n.id!==nid);t.updatedAt=new Date().toISOString();save();openDetail(tid);renderMain()}}
+function archTask(id){const t=S.tasks.find(x=>x.id===id);if(t){t.status="done";t.archivedAt=new Date().toISOString();t.updatedAt=new Date().toISOString();save();closeModal();renderMain()}}
+function delTask(id){if(!confirm("Bu işi kalıcı olarak silmek istediğinize emin misiniz?"))return;S.tasks=S.tasks.filter(t=>t.id!==id);save();closeModal();renderMain()}
+
+function exportBackup(){const data=JSON.stringify({tasks:S.tasks,dailyItems:S.dailyItems,dailyCompletions:S.dailyCompletions,icraFiles:S.icraFiles,exportDate:new Date().toISOString(),version:"legal-v5",listVersion:2},null,2);const blob=new Blob([data],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`dava-takip-yedek-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);showToast("✅ Yedek başarıyla indirildi!")}
+function importBackup(evt){const file=evt.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=function(ev){try{const data=JSON.parse(ev.target.result);if(!data.tasks){showToast("❌ Geçersiz yedek dosyası!","error");return}if(!confirm(`Bu yedekte ${data.tasks.length} iş ve ${(data.dailyItems||[]).length} günlük rutin var.\n\nMevcut verileriniz bu yedekle DEĞİŞTİRİLECEK.\n\nDevam etmek istiyor musunuz?`))return;S.tasks=data.tasks||[];S.dailyItems=data.dailyItems||S.dailyItems;S.dailyCompletions=data.dailyCompletions||{};S.icraFiles=data.icraFiles||[];save();renderMain();showToast("✅ Yedek başarıyla geri yüklendi!")}catch(x){showToast("❌ Dosya okunamadı!","error")}};reader.readAsText(file);evt.target.value=""}
+
+function toggleReminders(){S.showReminders=!S.showReminders;if(S.showReminders)renderReminders();else document.getElementById('reminderContainer').innerHTML=""}
+function renderReminders(){const a=S.tasks.filter(t=>t.status!=="done"),od=a.filter(t=>t.deadline&&dt(t.deadline)<0).sort((a,b)=>dt(a.deadline)-dt(b.deadline)),td=a.filter(t=>t.deadline&&dt(t.deadline)===0),wk=a.filter(t=>t.deadline&&dt(t.deadline)>0&&dt(t.deadline)<=7).sort((a,b)=>dt(a.deadline)-dt(b.deadline)),hs=a.filter(t=>t.hearingDate&&dt(t.hearingDate.slice(0,10))>=0&&dt(t.hearingDate.slice(0,10))<=14).sort((a,b)=>new Date(a.hearingDate)-new Date(b.hearingDate));
+function sec(ti,ic,it,co){if(!it.length)return"";return`<div style="margin-bottom:16px"><div style="font-size:12px;font-weight:600;color:${co};margin-bottom:8px">${ic} ${ti} (${it.length})</div>${it.map(t=>`<div class="reminder-item" onclick="S.showReminders=false;document.getElementById('reminderContainer').innerHTML='';openDetail('${t.id}')"><span style="font-size:12px">${P[t.priority].icon}</span><div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:500;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e(t.title)}</div><div style="font-size:10px;color:var(--text-muted)">${e(t.category)} · ${t.deadline?fd(t.deadline):fdt(t.hearingDate)}</div></div>${dp(t.deadline||t.hearingDate?.slice(0,10))}</div>`).join("")}</div>`}
+const tot=od.length+td.length+wk.length+hs.length;
+document.getElementById('reminderContainer').innerHTML=`<div style="position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:9997" onclick="toggleReminders()"></div>
+<div class="reminders-panel"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px"><h3 style="font-family:var(--font-d);font-size:20px;color:var(--gold-bright)">🔔 Hatırlatmalar</h3><button style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:18px" onclick="toggleReminders()">✕</button></div>
+${sec("Süresi Geçenler","⚠",od,"#FB7185")}${sec("Bugün Son Gün","🔥",td,"#FBBF24")}${sec("Bu Hafta","⏰",wk,"#60A5FA")}${sec("Yaklaşan Duruşmalar","⚖",hs,"#A78BFA")}
+${tot===0?'<div style="text-align:center;padding:48px 20px"><div style="font-size:36px;margin-bottom:10px;opacity:.6">🎉</div><p style="color:var(--text-secondary);font-size:14px;font-weight:500">Yaklaşan süre yok</p></div>':''}</div>`}
+
+// ===================== BAŞLATMA =====================
+async function initApp(user){
+  currentUser=user;
+  // Kullanıcı bilgisini göster
+  const meta=user.user_metadata;
+  document.getElementById('userAvatar').textContent=meta?.avatar_url?'':'👤';
+  if(meta?.avatar_url){
+    document.getElementById('userAvatar').innerHTML=`<img src="${meta.avatar_url}" style="width:20px;height:20px;border-radius:50%;vertical-align:middle">`;
+  }
+  document.getElementById('userName').textContent=meta?.full_name||meta?.name||user.email||'';
+  // Login gizle, uygulama göster
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('appScreen').style.display='block';
+  // Veriyi yükle
+  await loadFromDB();
+  // Kategori filtresini doldur
+  document.getElementById('filterCategory').innerHTML='<option value="all">Tüm Kategoriler</option>'+CATS.map(c=>`<option value="${c}">${c}</option>`).join("");
+  renderMain();
+}
+
+// Auth state dinle
+sb.auth.onAuthStateChange(async(event,session)=>{
+  if(session?.user){
+    await initApp(session.user);
+  } else {
+    document.getElementById('loginScreen').style.display='flex';
+    document.getElementById('appScreen').style.display='none';
+  }
+});
+</script>
+</body>
+</html>
