@@ -227,11 +227,11 @@ function setSyncState(state){
 // ===================== VERİ KAYDETME/YÜKLEME =====================
 async function loadFromDB(){
   if(!currentUser)return;
-  const uid=currentUser.id;
+  const userId=currentUser.id;
   setSyncState('syncing');
   try{
-    const {data,error}=await sb.from('user_data').select('data').eq('user_id',uid).single();
-    if(error&&error.code!=='PGRST116'){throw error;}
+    const {data,error}=await sb.from('user_data').select('data').eq('user_id',userId).maybeSingle();
+    if(error){throw error;}
     if(data&&data.data){
       const d=data.data;
       if(d.tasks){
